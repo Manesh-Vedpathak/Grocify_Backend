@@ -1,6 +1,7 @@
 package com.chickendelivery.security;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -29,40 +30,48 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        String authHeader =
+                request.getHeader("Authorization");
 
-        // No Authorization header
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authHeader == null ||
+                !authHeader.startsWith("Bearer ")) {
 
             filterChain.doFilter(request, response);
             return;
         }
 
-        // Extract token
         String token = authHeader.substring(7);
 
         try {
 
-            // Validate token
-            if (jwtService.isTokenValid(token)) {
+            if (jwtService.isTokenValid(token)
+                    && SecurityContextHolder.getContext()
+                            .getAuthentication() == null) {
 
-                String email = jwtService.extractEmail(token);
+                String email =
+                        jwtService.extractEmail(token);
 
-                // Get role from JWT
-                String role = jwtService.extractRole(token);
+                String role =
+                        jwtService.extractRole(token);
+
+                if (role == null || role.isBlank()) {
+                    filterChain.doFilter(request, response);
+                    return;
+                }
 
                 SimpleGrantedAuthority authority =
-                        new SimpleGrantedAuthority("ROLE_" + role);
+                        new SimpleGrantedAuthority(
+                                "ROLE_" + role
+                        );
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 email,
                                 null,
-                                java.util.List.of(authority)
+                                List.of(authority)
                         );
 
-                SecurityContextHolder
-                        .getContext()
+                SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
             }
 

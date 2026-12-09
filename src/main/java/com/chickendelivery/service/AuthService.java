@@ -26,15 +26,21 @@ public class AuthService {
     @Transactional
     public void registerUser(RegisterRequest request) {
 
+        String email = request.getEmail()
+                .trim()
+                .toLowerCase();
+
+        String phone = request.getPhone().trim();
+
         // Check email
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException(
                     "Email is already registered"
             );
         }
 
         // Check phone
-        if (userRepository.existsByPhone(request.getPhone())) {
+        if (userRepository.existsByPhone(phone)) {
             throw new IllegalArgumentException(
                     "Phone number is already registered"
             );
@@ -42,18 +48,18 @@ public class AuthService {
 
         User user = new User();
 
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPhone(request.getPhone());
+        user.setName(request.getName().trim());
+        user.setEmail(email);
+        user.setPhone(phone);
 
-        // Encrypt password before saving
+        // BCrypt password encryption
         user.setPassword(
                 passwordEncoder.encode(request.getPassword())
         );
 
         user.setAddress(request.getAddress());
 
-        // Normal registration is always USER
+        // Public registration ALWAYS creates USER
         user.setRole(Role.USER);
 
         user.setActive(true);
