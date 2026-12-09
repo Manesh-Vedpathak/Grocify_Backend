@@ -40,12 +40,10 @@ public class User {
     @Column(length = 500)
     private String address;
 
-    // Store the cropped profile image as a Base64 string.
-    // Explicit LONGTEXT mapping prevents Hibernate from
-    // changing the database column to TINYTEXT.
+    // PostgreSQL-compatible storage for Base64 profile images.
     @Column(
         name = "profile_photo",
-        columnDefinition = "LONGTEXT",
+        columnDefinition = "TEXT",
         nullable = true
     )
     private String profilePhoto;

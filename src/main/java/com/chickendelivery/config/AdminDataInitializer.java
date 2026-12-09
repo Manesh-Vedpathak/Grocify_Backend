@@ -33,7 +33,7 @@ public class AdminDataInitializer {
 
         return args -> {
 
-            // Check admin environment variables
+            // Check required admin environment variables
             if (!StringUtils.hasText(adminName)
                     || !StringUtils.hasText(adminEmail)
                     || !StringUtils.hasText(adminPhone)
@@ -41,52 +41,39 @@ public class AdminDataInitializer {
 
                 System.out.println(
                     "FreshNest admin initialization skipped. " +
-                    "Admin environment variables are not configured."
+                    "Required admin environment variables are missing."
                 );
 
                 return;
             }
 
+            String name = adminName.trim();
             String email = adminEmail.trim().toLowerCase();
             String phone = adminPhone.trim();
 
-            // Password security validation
+            // Validate admin password
             if (adminPassword.length() < 12) {
-
                 throw new IllegalStateException(
                     "Admin password must contain at least 12 characters."
                 );
             }
 
-            // Check whether admin email already exists
-            var existingUser =
-                    userRepository.findByEmail(email);
+            // Check whether the email already exists
+            var existingUser = userRepository.findByEmail(email);
 
             if (existingUser.isPresent()) {
 
                 User existingAdmin = existingUser.get();
 
                 if (existingAdmin.getRole() != Role.ADMIN) {
-
                     throw new IllegalStateException(
-                        "Configured admin email belongs to a USER account."
+                        "Configured admin email belongs to a USER account. " +
+                        "Use a different admin email."
                     );
                 }
 
                 System.out.println(
-                    "======================================"
-                );
-
-                System.out.println(
-                    "FRESHNEST ADMIN ALREADY EXISTS"
-                );
-
-                System.out.println(
-                    "Admin initialization skipped."
-                );
-
-                System.out.println(
-                    "======================================"
+                    "FreshNest admin already exists. Initialization skipped."
                 );
 
                 return;
@@ -94,55 +81,36 @@ public class AdminDataInitializer {
 
             // Check duplicate phone number
             if (userRepository.existsByPhone(phone)) {
-
                 throw new IllegalStateException(
                     "Admin phone number already exists. " +
                     "Configure a different unique phone number."
                 );
             }
 
-            // Create initial administrator
+            // Create administrator account
             User admin = new User();
 
-            admin.setName(adminName.trim());
+            admin.setName(name);
             admin.setEmail(email);
             admin.setPhone(phone);
 
-            // BCrypt password encryption
+            // Store BCrypt-encoded password
             admin.setPassword(
                 passwordEncoder.encode(adminPassword)
             );
 
             admin.setAddress("FreshNest Administration");
-
             admin.setRole(Role.ADMIN);
             admin.setActive(true);
 
             userRepository.save(admin);
 
             System.out.println(
-                "======================================"
+                "FreshNest admin account created successfully."
             );
 
-            System.out.println(
-                "FRESHNEST ADMIN ACCOUNT CREATED"
-            );
-
-            System.out.println(
-                "Email : " + email
-            );
-
-            System.out.println(
-                "Role  : ADMIN"
-            );
-
-            System.out.println(
-                "Password stored securely using BCrypt."
-            );
-
-            System.out.println(
-                "======================================"
-            );
+            System.out.println("Admin email: " + email);
+            System.out.println("Admin role: ADMIN");
         };
     }
 }
